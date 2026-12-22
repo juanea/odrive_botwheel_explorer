@@ -26,6 +26,9 @@ jobs:
             url."https://github.com/".insteadOf "git@github.com:"
           git submodule update --init --recursive
 
+      - name: Check robot description matches the CAD parameters
+        run: python3 hardware/export_description.py --check
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -39,6 +42,24 @@ jobs:
             ROS_DISTRO=lyrical
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Build workspace image for tests
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: build
+          load: true
+          tags: botwheel_explorer:test
+          build-args: |
+            ROS_DISTRO=lyrical
+          cache-from: type=gha
+
+      - name: Test robot description
+        run: |
+          docker run --rm botwheel_explorer:test bash -c '
+            source /opt/ros/lyrical/setup.bash &&
+            colcon test --packages-select botwheel_description \
+              --event-handlers console_direct+ --return-code-on-test-failure'
 
       - name: Build runtime image (rosdep + colcon)
         uses: docker/build-push-action@v6

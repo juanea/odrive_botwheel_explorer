@@ -1,0 +1,142 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="box_inertial" params="mass x y z xyz">
+    <inertial>
+      <origin xyz="${xyz}" rpy="0 0 0"/>
+      <mass value="${mass}"/>
+      <inertia ixx="${mass * (y*y + z*z) / 12}" ixy="0" ixz="0"
+               iyy="${mass * (x*x + z*z) / 12}" iyz="0"
+               izz="${mass * (x*x + y*y) / 12}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="mesh_visual" params="mesh color rgba yaw:=0">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 ${yaw}"/>
+      <geometry>
+        <mesh filename="${mesh_dir}/${mesh}.stl"/>
+      </geometry>
+      <material name="${color}">
+        <color rgba="${rgba}"/>
+      </material>
+    </visual>
+  </xacro:macro>
+
+  <xacro:macro name="fixed" params="parent child xyz:='0 0 0' rpy:='0 0 0'">
+    <joint name="${child}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- side: 1 left, -1 right. The left ODrive counts backwards when driving forward
+       (left_wheel_radius_multiplier: -1.0 in the controller config), hence its axis along -Y. -->
+  <xacro:macro name="wheel" params="name side yaw">
+    <xacro:property name="w" value="${cad['wheel']}"/>
+    <joint name="${name}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}"/>
+      <origin xyz="0 ${side * w['separation'] / 2} ${w['axle_z']}" rpy="0 0 0"/>
+      <axis xyz="0 ${-side} 0"/>
+    </joint>
+    <link name="${name}">
+      <xacro:mesh_visual mesh="wheel" color="tyre" rgba="0.08 0.09 0.10 1" yaw="${yaw}"/>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${w['radius']}" length="${w['width']}"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="${w['mass']}"/>
+        <inertia ixx="${w['mass'] * (3 * w['radius']**2 + w['width']**2) / 12}" ixy="0" ixz="0"
+                 iyy="${w['mass'] * w['radius']**2 / 2}" iyz="0"
+                 izz="${w['mass'] * (3 * w['radius']**2 + w['width']**2) / 12}"/>
+      </inertial>
+    </link>
+  </xacro:macro>
+
+  <xacro:macro name="mount" params="name">
+    <xacro:property name="m" value="${cad['mounts'][name]}"/>
+    <link name="${name}"/>
+    <xacro:fixed parent="base_link" child="${name}"
+                 xyz="${m['xyz'][0]} ${m['xyz'][1]} ${m['xyz'][2]}"
+                 rpy="${radians(m['rpy_deg'][0])} ${radians(m['rpy_deg'][1])} ${radians(m['rpy_deg'][2])}"/>
+  </xacro:macro>
+
+  <xacro:macro name="botwheel_base" params="">
+    <xacro:property name="deck" value="${cad['deck']}"/>
+    <xacro:property name="caster" value="${cad['caster']}"/>
+    <xacro:property name="canopy" value="${cad['canopy']}"/>
+    <xacro:property name="pc" value="${cad['pc']}"/>
+
+    <link name="base_link"/>
+    <link name="base_footprint"/>
+    <xacro:fixed parent="base_link" child="base_footprint" xyz="0 0 ${cad['ground_z']}"/>
+
+    <xacro:property name="deck_length" value="${deck['x_max'] - deck['x_min']}"/>
+    <xacro:property name="deck_center" value="${(deck['x_max'] + deck['x_min']) / 2} 0 ${-deck['height'] / 2}"/>
+    <link name="chassis">
+      <xacro:mesh_visual mesh="chassis_frame" color="aluminium" rgba="0.80 0.81 0.83 1"/>
+      <xacro:mesh_visual mesh="chassis_fittings" color="fittings" rgba="0.30 0.32 0.35 1"/>
+      <collision>
+        <origin xyz="${deck_center}" rpy="0 0 0"/>
+        <geometry>
+          <box size="${deck_length} ${deck['width']} ${deck['height']}"/>
+        </geometry>
+      </collision>
+      <xacro:box_inertial mass="${deck['mass']}" x="${deck_length}" y="${deck['width']}" z="${deck['height']}"
+                          xyz="${deck_center}"/>
+    </link>
+    <xacro:fixed parent="base_link" child="chassis"/>
+
+    <xacro:wheel name="left_wheel" side="1" yaw="0"/>
+    <xacro:wheel name="right_wheel" side="-1" yaw="${pi}"/>
+
+    <!-- The swivel has no encoder, so the caster is a fixed sphere touching the ground.
+         Its visual is part of chassis_fittings. -->
+    <link name="caster">
+      <collision>
+        <geometry>
+          <sphere radius="${caster['radius']}"/>
+        </geometry>
+      </collision>
+    </link>
+    <xacro:fixed parent="base_link" child="caster" xyz="${caster['x']} 0 ${cad['ground_z'] + caster['radius']}"/>
+
+    <xacro:property name="canopy_center" value="${canopy['x_center']} 0 ${canopy['height'] / 2}"/>
+    <link name="canopy">
+      <xacro:mesh_visual mesh="canopy" color="canopy" rgba="0.12 0.60 0.50 1"/>
+      <collision>
+        <origin xyz="${canopy_center}" rpy="0 0 0"/>
+        <geometry>
+          <box size="${canopy['length']} ${canopy['width']} ${canopy['height']}"/>
+        </geometry>
+      </collision>
+      <xacro:box_inertial mass="${canopy['mass']}" x="${canopy['length']}" y="${canopy['width']}"
+                          z="${canopy['height']}" xyz="${canopy_center}"/>
+    </link>
+    <xacro:fixed parent="base_link" child="canopy"/>
+
+    <!-- Inside the canopy collision box, so it needs no collision of its own. -->
+    <link name="pc">
+      <visual>
+        <geometry>
+          <box size="${pc['size'][0]} ${pc['size'][1]} ${pc['size'][2]}"/>
+        </geometry>
+        <material name="pc">
+          <color rgba="0.15 0.16 0.18 1"/>
+        </material>
+      </visual>
+      <xacro:box_inertial mass="${pc['mass']}" x="${pc['size'][0]}" y="${pc['size'][1]}" z="${pc['size'][2]}"
+                          xyz="0 0 0"/>
+    </link>
+    <xacro:fixed parent="base_link" child="pc" xyz="${pc['xyz'][0]} ${pc['xyz'][1]} ${pc['xyz'][2]}"/>
+
+    <xacro:mount name="canopy_top"/>
+    <xacro:mount name="canopy_front"/>
+  </xacro:macro>
+</robot>

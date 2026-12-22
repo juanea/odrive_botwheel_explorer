@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- Origin: centre of the scan axis on the bottom face of the housing. -->
+  <xacro:macro name="sensor_sick_tim781" params="name parent xyz rpy">
+    <link name="${name}_housing">
+      <xacro:mesh_visual mesh="sick_tim781" color="${name}" rgba="0.20 0.30 0.45 1"/>
+      <collision>
+        <origin xyz="-0.0091 0 0.0429" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.0763 0.0609 0.0858"/>
+        </geometry>
+      </collision>
+      <xacro:box_inertial mass="0.25" x="0.0763" y="0.0609" z="0.0858" xyz="-0.0091 0 0.0429"/>
+    </link>
+    <xacro:fixed parent="${parent}" child="${name}_housing" xyz="${xyz}" rpy="${rpy}"/>
+
+    <!-- Scan plane: use as frame_id of the LiDAR driver. -->
+    <link name="${name}_link"/>
+    <xacro:fixed parent="${name}_housing" child="${name}_link" xyz="0 0 ${cad['lidar_scan_height']}"/>
+  </xacro:macro>
+</robot>
