@@ -1,0 +1,14 @@
+# Sensors attached to the robot. Remove an entry to detach that sensor.
+#
+#   name     prefix of the sensor's links; <name>_link is the frame its data is in
+#   type     a macro sensor_<type> from urdf/sensors/
+#   mount    a mount from cad.yaml, or base_link
+#   xyz      optional offset from the mount, metres
+#   rpy_deg  optional rotation from the mount (roll, pitch, yaw), degrees
+sensors:
+  - name: lidar
+    type: sick_tim781
+    mount: canopy_top
+  - name: camera
+    type: realsense_d435
+    mount: canopy_front

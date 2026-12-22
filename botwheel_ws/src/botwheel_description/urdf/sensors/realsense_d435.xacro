@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- Origin: centre of the front glass. -->
+  <xacro:macro name="sensor_realsense_d435" params="name parent xyz rpy">
+    <link name="${name}_housing">
+      <xacro:mesh_visual mesh="realsense_d435" color="${name}" rgba="0.72 0.75 0.78 1"/>
+      <collision>
+        <origin xyz="-0.0125 0 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.025 0.09 0.025"/>
+        </geometry>
+      </collision>
+      <xacro:box_inertial mass="0.072" x="0.025" y="0.09" z="0.025" xyz="-0.0125 0 0"/>
+    </link>
+    <xacro:fixed parent="${parent}" child="${name}_housing" xyz="${xyz}" rpy="${rpy}"/>
+
+    <!-- Left imager. realsense2_camera (camera_name:=<name>) publishes the optical frames below it. -->
+    <link name="${name}_link"/>
+    <xacro:fixed parent="${name}_housing" child="${name}_link" xyz="-0.0042 0.0175 0"/>
+  </xacro:macro>
+</robot>

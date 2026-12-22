@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="botwheel_explorer">
+  <xacro:arg name="config" default="$(find botwheel_description)/config/robot.yaml"/>
+  <!-- none: description only, mock: simulated wheels, real: ODrives on can0 -->
+  <xacro:arg name="ros2_control" default="none"/>
+
+  <xacro:property name="config_file" value="$(arg config)"/>
+  <xacro:property name="cad_file" value="$(find botwheel_description)/config/cad.yaml"/>
+  <xacro:property name="control" value="$(arg ros2_control)"/>
+  <xacro:property name="config" value="${xacro.load_yaml(config_file)}"/>
+  <xacro:property name="cad" value="${xacro.load_yaml(cad_file)}"/>
+  <xacro:property name="mesh_dir" value="package://botwheel_description/meshes"/>
+
+  <xacro:include filename="$(find botwheel_description)/urdf/base.xacro"/>
+  <xacro:include filename="$(find botwheel_description)/urdf/sensors.xacro"/>
+
+  <xacro:botwheel_base/>
+  <xacro:attach_sensors sensors="${config['sensors'] or []}"/>
+
+  <xacro:if value="${control not in ['none', 'mock', 'real']}">
+    ${xacro.fatal('ros2_control must be none, mock or real, got:', control)}
+  </xacro:if>
+  <xacro:if value="${control == 'mock'}">
+    <xacro:include filename="$(find botwheel_description)/urdf/mock_control.xacro"/>
+    <xacro:mock_control/>
+  </xacro:if>
+  <xacro:if value="${control == 'real'}">
+    <xacro:include filename="$(find odrive_botwheel_explorer)/urdf/diffbot.ros2_control.xacro"/>
+    <xacro:diffbot_ros2_control name="DiffBot" prefix="" use_mock_hardware="false"/>
+  </xacro:if>
+</robot>

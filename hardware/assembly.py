@@ -12,7 +12,10 @@ from cad import model, stl, xbf
 from botwheel_robot import botwheel_robot
 from params import (
     CANOPY_TOP_Z,
+    D435_PITCH_DEG,
     D435_STL,
+    D435_X,
+    D435_Z,
     LIDAR_BOTTOM_Z_LOCAL,
     PC_CENTER_X,
     PC_DEPTH_Y,
@@ -128,7 +131,7 @@ def assembly():
 
     # 5. Intel RealSense D435 (high & forward under LiDAR deck, tilted 15 deg down, front glass at X = +32 mm, Z = 72 mm)
     # Clears front PC I/O (Z = 14..57 mm open, 22 mm ahead of PC), stays 53 mm behind tire front (+85.6 mm)
-    d435 = bd.Pos(32.0, 0.0, 72.0) * bd.Rot(0, 15, 0) * _reference_realsense_d435()
+    d435 = bd.Pos(D435_X, 0.0, D435_Z) * bd.Rot(0, D435_PITCH_DEG, 0) * _reference_realsense_d435()
     d435.label = "realsense_d435"
 
     return bd.Compound(

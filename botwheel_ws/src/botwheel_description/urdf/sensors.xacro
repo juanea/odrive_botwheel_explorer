@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- Each file defines sensor_<type> with params: name parent xyz rpy -->
+  <xacro:include filename="$(find botwheel_description)/urdf/sensors/sick_tim781.xacro"/>
+  <xacro:include filename="$(find botwheel_description)/urdf/sensors/realsense_d435.xacro"/>
+
+  <xacro:macro name="attach_sensors" params="sensors">
+    <xacro:if value="${len(sensors) > 0}">
+      <xacro:attach_sensor s="${sensors[0]}"/>
+      <xacro:attach_sensors sensors="${sensors[1:]}"/>
+    </xacro:if>
+  </xacro:macro>
+
+  <xacro:macro name="attach_sensor" params="s">
+    <xacro:property name="unknown" value="${[k for k in s if k not in ('name', 'type', 'mount', 'xyz', 'rpy_deg')]}"/>
+    <xacro:if value="${len(unknown) > 0}">
+      ${xacro.fatal('Unknown sensor keys', unknown, 'in', s)}
+    </xacro:if>
+    <xacro:if value="${s['mount'] != 'base_link' and s['mount'] not in cad['mounts']}">
+      ${xacro.fatal('Sensor', s['name'], 'uses unknown mount', s['mount'])}
+    </xacro:if>
+    <xacro:property name="xyz" value="${s.get('xyz', [0, 0, 0])}"/>
+    <xacro:property name="rpy" value="${s.get('rpy_deg', [0, 0, 0])}"/>
+    <xacro:call macro="sensor_${s['type']}" name="${s['name']}" parent="${s['mount']}"
+                xyz="${xyz[0]} ${xyz[1]} ${xyz[2]}"
+                rpy="${radians(rpy[0])} ${radians(rpy[1])} ${radians(rpy[2])}"/>
+  </xacro:macro>
+</robot>
